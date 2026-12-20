@@ -109,6 +109,28 @@ node gillbreak.js -y --attempts 10     # allow more automatic race retries
 node gillbreak.js --no-color --no-anim # plain terminal output
 ```
 
+### For agents and single-task automation
+
+```bash
+# readiness only, machine-readable
+node gillbreak.js --check --serial <serial> --json
+
+# root, then run a command as root in the same step
+node gillbreak.js -y --serial <serial> --ensure-root --command "id" --json
+
+# same, but print only the command output
+node gillbreak.js -y --serial <serial> --ensure-root --command "id" --quiet
+```
+
+- `--json` emits one machine-readable JSON document (no banner/ANSI) with `ok`, `status`, `exitCode`, `device`, `events`, `root`, `command`, and `upgradeGuide` when relevant.
+- `--ensure-root` reuses an already-rooted current boot, so repeated tasks do not re-run the race; it is still temporary until reboot.
+- `--command "<cmd>"` runs the command through the root shell and propagates its exit code.
+- See [AGENTS.md](AGENTS.md) for the agent-facing contract, exit codes, and decision rules.
+
+### Persistence
+
+Root is memory-only until reboot. A real `--persist` flag is not shipped because the locked bootloader/AVB blocks normal boot-image changes and `/data` has no stock boot hook; see [docs/PERSISTENCE.md](docs/PERSISTENCE.md) for the options and tradeoffs.
+
 ---
 
 ## Readiness checklist
@@ -169,6 +191,8 @@ All of that disappears on reboot.
 | `scripts/build.sh` | POSIX NDK rebuild script |
 | `scripts/build.ps1` | Windows NDK rebuild script |
 | `WHITEPAPER.md` | Technical explanation of the exploit |
+| `AGENTS.md` | Agent workflow, JSON contract, exit codes, and rules |
+| `docs/PERSISTENCE.md` | Why root is temporary and persistence options |
 | `ACKNOWLEDGEMENTS.md` | Upstream sources, CVE credit, and tooling attribution |
 | `LICENSE` | MIT license |
 
