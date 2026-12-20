@@ -169,6 +169,7 @@ All of that disappears on reboot.
 | `scripts/build.sh` | POSIX NDK rebuild script |
 | `scripts/build.ps1` | Windows NDK rebuild script |
 | `WHITEPAPER.md` | Technical explanation of the exploit |
+| `ACKNOWLEDGEMENTS.md` | Upstream sources, CVE credit, and tooling attribution |
 | `LICENSE` | MIT license |
 
 ---
@@ -203,6 +204,8 @@ This is a proof-of-concept kernel exploit for a single stock build. It uses a kn
 
 ---
 
-## License
+## License and attribution
 
-MIT — Copyright (c) 2026 Kelly Elton. See [LICENSE](LICENSE).
+GILLBREAK is released under the **MIT License** — Copyright (c) 2026 Kelly Elton. See [LICENSE](LICENSE).
+
+Upstream sources, the CVE-2020-29661 credit (Jann Horn / Google Project Zero), the Google Pixel 2 factory image, `vmlinux-to-elf`, and Android NDK/LLVM tooling are credited in [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md). None of those source trees are vendored here; the exploit is an independent MIT-licensed userspace implementation.

@@ -309,4 +309,9 @@ For defenders, the relevant lessons are straightforward:
 - Linux kernel credentials/peer pid: `net/core/sock.c` (`SO_PEERCRED`, `cred_to_ucred`).
 - Linux kernel LSM hook infrastructure: `include/linux/lsm_hooks.h`, `security/security.c`, `security/commoncap.c`, `security/selinux/hooks.c`.
 - Linux kernel AF_UNIX address allocation and `sendmsg` control buffers: `net/unix/af_unix.c`, `net/socket.c` (`___sys_sendmsg`, `sock_kmalloc`).
-- CVE-2020-29661: Linux kernel tty `TIOCSPGRP` reference-count race.
+- CVE-2020-29661: Linux kernel tty `TIOCSPGRP` reference-count race, discovered by Jann Horn (Google Project Zero, December 2020); upstream fix commit `54ffccbf053b` (`tty: fix ->pgrp locking in tiocspgrp()`). References: <https://nvd.nist.gov/vuln/detail/CVE-2020-29661>, <https://ubuntu.com/security/CVE-2020-29661>.
+- Google Pixel 2 (`walleye`) factory image, Android 11 final build `RP1A.201005.004.A1`: <https://developers.google.com/android/images#walleye>. Stock kernel image used for symbol recovery and validation; not redistributed in this repository.
+- `vmlinux-to-elf` 1.4.0 by Marin Moulinier (GPL-3.0-or-later), <https://github.com/marin-m/vmlinux-to-elf>. Used offline to recover an analyzable ELF and symbols from the stock kernel; not bundled or required at runtime.
+- Android NDK / Clang/LLVM (r30) and Android Bionic headers/libraries for building the aarch64 userspace binaries; subject to their respective licenses.
+
+See [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md) for the full attribution list.
