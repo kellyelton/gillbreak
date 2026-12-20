@@ -301,7 +301,82 @@ For defenders, the relevant lessons are straightforward:
 
 ---
 
-## 14. References
+## 15. AI-assisted development retrospective
+
+GILLBREAK was directed by Kelly Elton and carried out in collaboration with three concurrent AI-agent sessions running in OpenCode v2.5.1 (agent mode `build`, provider `nearai`, variant `high`), coordinated through Orca terminal panes and Orca orchestration mail. The work is a useful case study in how far agents can take a low-level security-research task—and where the time and money actually go.
+
+### 15.1 Division of labor
+
+| Role | Session | Model | What it contributed |
+| --- | --- | --- | --- |
+| Device/ADB and primary research | ADB phone pairing session | `deepseek-ai/DeepSeek-V4.1-Flash-1017-abliterated` | Established ADB control, device exploration, race-oracle development, socket custody work, and repeated on-device validation. |
+| Independent analysis and review | Collaborate tab | `deepseek-ai/DeepSeek-V4.1-Flash-1017-abliterated` | Independent research, alternate race topology, endgame review, source/DWARF checks, and peer handoffs. |
+| Integration and endgame | Phone jailbreak/root session | `deepseek-ai/DeepSeek-V4.1-Flash-1214-abliterated` | Resolved the deterministic KASLR leak, calibrated the slab choreography, completed the root chain, extracted Authy data, and packaged GILLBREAK. |
+
+All three sessions saw the same target requirements and communicated through artifacts and Orca mail rather than editing the same terminal.
+
+### 15.2 Strategies that worked
+
+- **Source of truth over memory.** Every kernel claim was checked against the exact 4.4.223 source tree, the matching stock Pixel 2 kernel image, and recovered symbols. The target-specific static addresses were extracted from the factory kernel with `vmlinux-to-elf`; a previously assumed local-build symbol base was off by `0x20000`, which explained an entire failed KASLR sweep.
+- **Parallel research + adversarial review.** Multiple agents independently examined the race, refcount behavior, slab layout, and hook lists. Peer handoffs caught wrong assumptions (for example, the tty pid count path and the SLUB free-pointer consequences) before they became destructive experiments.
+- **Use the kernel as an oracle.** Rather than guessing which heap slot the fake object landed in, `SO_PEERCRED` returned `0` versus `MAGIC_NR` depending on the forged pid namespace pointer. This turned an otherwise blind race into a testable state machine.
+- **Stage gates before destructive writes.** The exploit validated each phase—race, reclaim, live-pid placement (`peer == tid`), `sendmsg` reclaim (`gettid == 2`), then controlled writes—before enabling the two `free_pid()` writes. Calibration programs measured how many decoy slots were needed for the `cpufreq` allocations and confirmed `close(acc)` extra frees were covered by six blocked senders.
+- **Clean device state as a first-class requirement.** Failed runs park dangerous dangling pids. Reboots and clean-boot guards became part of the workflow; helper children of missed attempts were stopped while the parked parent was preserved; teardown rules were learned from actual panics and encoded in the runner.
+- **Small, cheap experiments.** Short targeted probes answered allocator questions (thread stack prefaulting, carrier socket decoy placement, KASLR raw trace leak) much faster than reasoning about the whole exploit at once.
+- **Handoffs and externalized memory.** Concise handoff messages, source snippets, logs, and test artifacts let agents recover from long sessions and concurrent device access.
+- **Data minimization.** When extracting Authy data, agents copied and renamed paths without reading file contents into the model context. Only counts and byte sizes were inspected.
+- **Productization at the end.** The last phase converted research artifacts into a guarded, reproducible CLI with readiness checks, explicit upgrade guidance, retry handling, an agent JSON/command interface, and documentation.
+
+### 15.3 What was hard or inefficient
+
+- **Long-lived sessions are expensive.** The two 1017 sessions and the 1214 session accumulated very large cached contexts and hundreds of tool steps. Cost was dominated by repeated prompt cache reads and long device loops, not by any single giant response.
+- **Probabilistic hardware work is slow.** Race attempts, reboots, slot placement failures, and device load at one point required retrying a 2,500-round attempt and cleaning helper processes between tries.
+- **Over-optimism after a primitive works.** A real reclaim and socket custody loop did not imply the endgame was automatically ready; allocation ordering in `sched_fork()`, thread-stack page faults, and `close(acc)` frees all had to be discovered empirically.
+- **Communication latency and overlap.** Concurrent sessions occasionally duplicated exploration or waited on Orca mail. Clear ownership of the device and explicit no-touch handoffs were important.
+- **Agent-visible data hygiene needs explicit rules.** A direct instruction was required to keep Authy secret material out of model context while still copying it to the host.
+
+### 15.4 Measured time, tokens, and cost
+
+Numbers below were read from the OpenCode session database at the end of the exploit and packaging work; the final documentation pass adds a small amount. Costs are OpenCode's model-pricing estimates, not an invoice. "Active" time is the sum of model generation and tool execution durations for each session; it is concurrent across agents, while the project calendar span is wall clock.
+
+| Metric | Value |
+| --- | ---: |
+| Agent sessions | 3 |
+| Models | DeepSeek V4.1 Flash 1017-abliterated (2 sessions), 1214-abliterated (1) |
+| Project calendar span | 119.2 h (4 d 23 h 13 min) |
+| Summed session wall spans | 152.7 h |
+| Active agent time (model + tools) | ~37.9 h (22.6 h model + 15.3 h tools) |
+| Assistant turns | 2,040 |
+| User turns | 101 |
+| Tool calls | 2,263 (`shell` 1,907, `edit` 159, `write` 119, `execute` 30, `websearch` 16, `read` 14, `question` 7, `webfetch` 6, `skill` 5) |
+| Input tokens (uncached) | 17,562,003 |
+| Output tokens | 788,399 |
+| Reasoning tokens | 2,300,638 |
+| Cache-read tokens | 865,538,304 |
+| Cache-write tokens | 0 |
+| Sum of all recorded token counters | 886,189,344 |
+| Non-cache tokens (input + output + reasoning) | 20,651,040 |
+| Recorded model cost | $14.17 |
+| Cost split | 1017: $8.32 (58.7%); 1214: $5.85 (41.3%) |
+| Cost per assistant turn | ~$0.0069 |
+| Cost per tool call | ~$0.0063 |
+| Effective cost per active agent-hour | ~$0.37 |
+
+About **98.0% of prompt tokens were cache reads**, which is why the raw token counter is so much larger than the dollar cost. The 1017 model spent most of its budget on the long-lived device-research session; the 1214 session completed the endgame and repository work for about 41% of the total cost.
+
+### 15.5 Takeaways for AI-assisted security research
+
+1. **Pin the exact target first.** A fingerprint, kernel build, and authoritative symbol manifest prevent hours of work against the wrong layout.
+2. **Give agents a fast, truthful oracle.** Stage-gated checks beat speculative reasoning; preserve the oracle in the runner.
+3. **Use multiple agents for independent review, not just parallel typing.** The most valuable peer contributions were corrections to assumptions and handoffs of tested facts.
+4. **Budget for device wall time, not just tokens.** Reboots, race retries, and device instability dominated elapsed time; the financial model cost was modest (~$14) for a multi-day exploit effort.
+5. **Force periodic compression.** Keep a concise research log, symbol table, and current hypotheses; restart or hand off sessions when context grows large.
+6. **Keep secrets out of context.** Copy and transfer sensitive data with shell commands and verify by metadata only.
+7. **Human direction still matters.** Scope, safety boundaries, when to stop, persistence decisions, and final acceptance were set by the operator; the agents supplied research velocity, source-level rigor, and persistence across many failed attempts.
+
+---
+
+## 16. References
 
 - Linux kernel tty ioctl path: `TIOCSPGRP` / `tty_jobctrl.c`, `tty_ioctl.c`.
 - Linux kernel pid management: `kernel/pid.c` (`alloc_pid`, `free_pid`, `__change_pid`, `detach_pid`).

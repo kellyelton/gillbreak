@@ -228,6 +228,33 @@ This is a proof-of-concept kernel exploit for a single stock build. It uses a kn
 
 ---
 
+## How this was built: AI collaboration, time, and cost
+
+GILLBREAK was directed by Kelly Elton and developed with three concurrent AI-agent sessions in **OpenCode v2.5.1** (`build` agent, provider `nearai`, variant `high`), coordinated through **Orca** terminal panes and orchestration mail:
+
+- **Device/ADB research** — `deepseek-ai/DeepSeek-V4.1-Flash-1017-abliterated`
+- **Independent analysis/review** — `deepseek-ai/DeepSeek-V4.1-Flash-1017-abliterated`
+- **Endgame, extraction, and packaging** — `deepseek-ai/DeepSeek-V4.1-Flash-1214-abliterated`
+
+Snapshot at the end of the exploit and packaging work:
+
+| Metric | Value |
+| --- | ---: |
+| Project calendar span | 119.2 h (4 d 23 h 13 min) |
+| Active agent time (model + tools, concurrent) | ~37.9 h |
+| Assistant turns | 2,040 |
+| Tool calls | 2,263 (1,907 `shell`) |
+| Input / output / reasoning tokens | 17,562,003 / 788,399 / 2,300,638 |
+| Cache-read tokens | 865,538,304 (~98% of prompt tokens) |
+| Sum of recorded token counters | 886,189,344 |
+| Recorded model cost | ~$14.17 |
+
+**Key strategies that made it work:** grounding every claim in kernel source and exact stock symbols, using `SO_PEERCRED` as a heap oracle, stage-gating before destructive writes, parallel adversarial review, calibration probes for allocator behavior, clean reboot discipline, and keeping sensitive Authy file contents out of model context.
+
+See [Section 15 of the whitepaper](WHITEPAPER.md#15-ai-assisted-development-retrospective) for the full breakdown of roles, strategies, failure modes, run time, token counts, and cost.
+
+---
+
 ## License and attribution
 
 GILLBREAK is released under the **MIT License** — Copyright (c) 2026 Kelly Elton. See [LICENSE](LICENSE).
